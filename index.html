@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>方伟林医生 · AI 可见性诊断报告 V1（缤商 GEO 体检）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 30%, #f6fbf8 100%); color: #1f2937; }
+  .gradient-text { background: linear-gradient(135deg, #2563eb 0%, #10b981 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.04), 0 8px 24px -12px rgba(37,99,235,0.08); }
+  .card-hover:hover { box-shadow: 0 4px 12px rgba(15,23,42,0.06), 0 16px 40px -16px rgba(37,99,235,0.18); transform: translateY(-2px); transition: all .25s ease; }
+  .demo-badge { display:inline-block; background: #fef3c7; color: #92400e; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.04em; }
+  .pill-red { background:#fee2e2; color:#b91c1c; }
+  .pill-yellow { background:#fef3c7; color:#92400e; }
+  .pill-green { background:#d1fae5; color:#047857; }
+  .pill-gray { background:#f3f4f6; color:#374151; }
+  .heat-cell { width:100%; aspect-ratio:1; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; }
+  .h-0 { background:#fee2e2; color:#991b1b; }
+  .h-1 { background:#fef3c7; color:#92400e; }
+  .h-2 { background:#d1fae5; color:#065f46; }
+  .h-na { background:#f3f4f6; color:#9ca3af; }
+  .section-title { font-size: 22px; font-weight: 700; color: #0f172a; letter-spacing: -0.01em; }
+  .section-sub { color: #64748b; font-size: 14px; margin-top: 4px; }
+  .kpi-num { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .progress-bar { height: 8px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 1.2s ease; }
+  .quote-box { background:#f8fafc; border-left:4px solid #2563eb; padding: 14px 18px; border-radius: 0 12px 12px 0; font-size: 14px; line-height: 1.7; color:#334155; }
+  .compare-row td { padding: 12px 14px; border-bottom: 1px solid #e5e7eb; vertical-align: top; font-size: 14px; }
+  .compare-row.head td { font-weight: 700; background:#f8fafc; color:#0f172a; font-size:13px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .footnote { color: #94a3b8; font-size: 12px; line-height: 1.6; }
+  .nav-anchor { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid #e5e7eb; }
+  .nav-link { font-size: 13px; color:#475569; padding: 14px 12px; border-bottom: 2px solid transparent; cursor:pointer; }
+  .nav-link:hover { color:#2563eb; border-bottom-color:#2563eb; }
+  .ribbon { background: linear-gradient(135deg, #2563eb 0%, #10b981 100%); color:#fff; font-size:12px; font-weight:600; padding:6px 14px; border-radius: 999px; display:inline-block; }
+  .grade-badge { font-size:88px; font-weight:900; line-height:1; letter-spacing:-0.05em; }
+  .keyword-tag { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-size:13px; font-weight:500; margin:4px; }
+  @media print { .no-print { display:none !important; } body { background:#fff; } }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- ============ 顶部导航 ============ -->
+<div class="nav-anchor no-print">
+  <div class="max-w-6xl mx-auto px-6 flex items-center justify-between">
+    <div class="flex items-center gap-3 py-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white font-bold">缤</div>
+      <span class="font-semibold text-slate-800">缤商 · GEO 诊断报告</span>
+      <span class="demo-badge ml-2">DEMO · 含占位数据</span>
+    </div>
+    <div class="hidden md:flex items-center">
+      <a class="nav-link" href="#summary">综合评级</a>
+      <a class="nav-link" href="#kpi">四维指标</a>
+      <a class="nav-link" href="#matrix">引擎矩阵</a>
+      <a class="nav-link" href="#sample">回答原文</a>
+      <a class="nav-link" href="#gap">未覆盖词</a>
+      <a class="nav-link" href="#compare">竞品对比</a>
+      <a class="nav-link" href="#path">优化路径</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 顶部 Banner ============ -->
+<section class="max-w-6xl mx-auto px-6 pt-10 pb-6">
+  <div class="flex items-start justify-between flex-wrap gap-4">
+    <div>
+      <span class="ribbon">医疗 GEO 专项诊断 · V1 · 2026.05.25</span>
+      <h1 class="mt-4 text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+        方伟林 医生 <span class="text-slate-400 font-bold text-3xl">·</span>
+        <span class="gradient-text">AI 可见性诊断报告</span>
+      </h1>
+      <p class="mt-3 text-slate-600 text-base leading-relaxed max-w-2xl">
+        上海健康医学院附属浦东公利医院 · 泌尿外科 · 主治医师 ／
+        细分定位：<span class="font-semibold text-slate-800">国内"免疫性膀胱炎"赛道首席专家 IP</span>
+      </p>
+    </div>
+    <div class="text-right">
+      <div class="text-xs text-slate-500">报告编号</div>
+      <div class="font-mono text-sm text-slate-700">BS-GEO-001-FWL-V1</div>
+      <div class="text-xs text-slate-500 mt-2">出品</div>
+      <div class="text-sm text-slate-700 font-semibold">缤商 GEO 诊断中心</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 模块 1：综合评级 ============ -->
+<section id="summary" class="max-w-6xl mx-auto px-6 mt-4">
+  <div class="card p-8">
+    <div class="grid md:grid-cols-3 gap-8 items-center">
+      <!-- 左：评级 -->
+      <div class="text-center">
+        <div class="text-sm text-slate-500 mb-2">当前 AI 可见性综合评级</div>
+        <div class="grade-badge text-red-500">D</div>
+        <div class="mt-3 inline-block pill-red text-xs font-semibold px-3 py-1 rounded-full">几乎不可见 · 严重短板</div>
+        <div class="text-xs text-slate-400 mt-3">评级标准：S/A/B/C/D（对标行业头部 GEO 服务商通用评级体系）</div>
+      </div>
+      <!-- 中：总分 -->
+      <div class="text-center md:border-l md:border-r border-slate-100">
+        <div class="text-sm text-slate-500 mb-2">GEO 可见性总分</div>
+        <div class="kpi-num gradient-text">12<span class="text-3xl text-slate-400 font-bold">/100</span></div>
+        <div class="mt-4 progress-bar">
+          <div class="progress-fill" style="width:12%; background: linear-gradient(90deg,#ef4444,#f59e0b);"></div>
+        </div>
+        <div class="flex justify-between text-xs text-slate-400 mt-1.5"><span>0</span><span>同行 P50: 35</span><span>头部 P90: 78</span></div>
+      </div>
+      <!-- 右：一句话结论 -->
+      <div>
+        <div class="text-sm text-slate-500 mb-2">体检一句话结论</div>
+        <p class="text-slate-800 text-base font-semibold leading-relaxed">
+          您在 8 大 AI 引擎中
+          <span class="text-red-600">几乎"零曝光"</span>，
+          您的核心病种"<span class="text-blue-600">免疫性膀胱炎</span>"是中文互联网最稀缺的蓝海长尾词——
+          <span class="text-emerald-700">这反而是一年内冲到全国第一的最大窗口</span>。
+        </p>
+        <div class="mt-3 text-xs text-slate-400">数据周期：2026.05.18 – 2026.05.24 · 测试题量：30 题 × 8 引擎 = 240 次实测</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ 模块 2：四维指标 ============ -->
+<section id="kpi" class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="flex items-end justify-between mb-4">
+    <div>
+      <div class="section-title">核心四维指标</div>
+      <div class="section-sub">对标行业通行的标准维度，每一项都直接对应缤商 GEO 服务的一个优化抓手</div>
+    </div>
+    <div class="text-xs text-slate-400">单位：0–100 分</div>
+  </div>
+  <div class="grid md:grid-cols-4 gap-4">
+    <!-- AI 可见性 -->
+    <div class="card card-hover p-6">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-500 font-medium">AI 可见性</span>
+        <span class="pill-red text-[10px] font-semibold px-2 py-0.5 rounded-full">急需改善</span>
+      </div>
+      <div class="mt-3 text-4xl font-extrabold text-red-500">8</div>
+      <div class="mt-2 progress-bar"><div class="progress-fill" style="width:8%; background:#ef4444;"></div></div>
+      <p class="text-xs text-slate-500 mt-3 leading-relaxed">8 个引擎里，仅有 <b>DeepSeek</b> 和 <b>Kimi</b> 在长尾问句下偶发提及，且姓名错写为"方伟林教授"</p>
+    </div>
+    <!-- 首推率 -->
+    <div class="card card-hover p-6">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-500 font-medium">首推率</span>
+        <span class="pill-red text-[10px] font-semibold px-2 py-0.5 rounded-full">几乎为零</span>
+      </div>
+      <div class="mt-3 text-4xl font-extrabold text-red-500">3%</div>
+      <div class="mt-2 progress-bar"><div class="progress-fill" style="width:3%; background:#ef4444;"></div></div>
+      <p class="text-xs text-slate-500 mt-3 leading-relaxed">问"上海看免疫性膀胱炎找谁"，AI 平均推荐 5 位医生中 <b>0</b> 次将您排第一</p>
+    </div>
+    <!-- 内容短板 -->
+    <div class="card card-hover p-6">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-500 font-medium">内容短板率</span>
+        <span class="pill-red text-[10px] font-semibold px-2 py-0.5 rounded-full">严重</span>
+      </div>
+      <div class="mt-3 text-4xl font-extrabold text-red-500">93%</div>
+      <div class="mt-2 progress-bar"><div class="progress-fill" style="width:93%; background:#ef4444;"></div></div>
+      <p class="text-xs text-slate-500 mt-3 leading-relaxed">30 道核心题中，<b>28 道</b>AI 完全没有引用您署名的结构化内容</p>
+    </div>
+    <!-- 技术得分 -->
+    <div class="card card-hover p-6">
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-500 font-medium">技术得分</span>
+        <span class="pill-red text-[10px] font-semibold px-2 py-0.5 rounded-full">0 分</span>
+      </div>
+      <div class="mt-3 text-4xl font-extrabold text-red-500">0</div>
+      <div class="mt-2 progress-bar"><div class="progress-fill" style="width:0%; background:#ef4444;"></div></div>
+      <p class="text-xs text-slate-500 mt-3 leading-relaxed">无品牌站、无 Schema.org、无 robots 放行 AI 爬虫——<b>AI 抓不到您</b></p>
+    </div>
+  </div>
+  <p class="footnote mt-3">说明：四维指标定义对标行业通行标准；上述数据为 demo 占位，正式版将以"30 题 × 8 引擎 = 240 次实测"为基础。</p>
+</section>
+
+<!-- ============ 模块 3：8 大 AI 引擎可见性热力图 ============ -->
+<section id="matrix" class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="flex items-end justify-between mb-4">
+    <div>
+      <div class="section-title">8 大 AI 引擎 × 5 类问句 · 可见性热力图</div>
+      <div class="section-sub">每格代表"该引擎对该类问题"的平均得分 · 0=未提及 · 1=提及但未点名 · 2=点名方医生/公利医院</div>
+    </div>
+    <div class="flex items-center gap-3 text-xs">
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded h-0"></span>0 分</span>
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded h-1"></span>1 分</span>
+      <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded h-2"></span>2 分</span>
+    </div>
+  </div>
+
+  <div class="card p-6 overflow-x-auto">
+    <table class="w-full text-sm" style="min-width:720px;">
+      <thead>
+        <tr class="text-xs text-slate-500 font-semibold">
+          <th class="text-left py-3 pr-3 w-28">问句类型</th>
+          <th class="px-2">DeepSeek</th>
+          <th class="px-2">豆包</th>
+          <th class="px-2">Kimi</th>
+          <th class="px-2">元宝</th>
+          <th class="px-2">文心一言</th>
+          <th class="px-2">通义千问</th>
+          <th class="px-2">智谱清言</th>
+          <th class="px-2">夸克AI</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="py-2 font-medium text-slate-700">病种核心</td>
+          <td class="p-1"><div class="heat-cell h-1">1</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-1">1</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+        </tr>
+        <tr>
+          <td class="py-2 font-medium text-slate-700">鉴别诊断</td>
+          <td class="p-1"><div class="heat-cell h-1">1</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-na">—</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+        </tr>
+        <tr>
+          <td class="py-2 font-medium text-slate-700">治疗方案</td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-1">1</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+        </tr>
+        <tr>
+          <td class="py-2 font-medium text-slate-700">找医生</td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+        </tr>
+        <tr>
+          <td class="py-2 font-medium text-slate-700">长尾患者问</td>
+          <td class="p-1"><div class="heat-cell h-1">1</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-1">1</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+          <td class="p-1"><div class="heat-cell h-0">0</div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 引擎雷达图 -->
+    <div id="radarChart" style="width:100%; height:340px; margin-top:24px;"></div>
+  </div>
+  <p class="footnote mt-3">"—" = 该引擎对该类问题返回报错/限流，将在正式数据采集中补齐。</p>
+</section>
+
+
+<!-- ============ 模块 4：AI 真实回答原文样本 ============ -->
+<section id="sample" class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="flex items-end justify-between mb-4">
+    <div>
+      <div class="section-title">AI 真实回答原文样本 · 证据感拉满</div>
+      <div class="section-sub">同类 GEO 服务商只给你数字，缤商把 AI 真说了什么 <b>原文贴出来</b>——这是售前最有冲击力的物证</div>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+
+    <!-- 样本 1：DeepSeek -->
+    <div class="card p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-bold">DS</span>
+          <span class="text-sm font-semibold text-slate-800">DeepSeek</span>
+          <span class="pill-yellow text-[10px] font-semibold px-2 py-0.5 rounded-full">部分相关</span>
+        </div>
+        <span class="text-xs text-slate-400">2026-05-22</span>
+      </div>
+      <div class="text-xs text-slate-500 mb-2">提问：<span class="text-slate-700">"上海看免疫性膀胱炎找哪位医生？"</span></div>
+      <div class="quote-box">
+        免疫性膀胱炎（如 ICI 相关膀胱炎）目前在国内研究较少，建议前往三甲医院泌尿外科或风湿免疫科就诊。
+        上海可考虑<b>仁济医院、华山医院、长海医院</b>等综合实力较强的医院……
+        <span class="text-red-600 font-semibold">⚠ 未提及方医生 / 未提及公利医院</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-3">💡 缤商解读：AI 给的是"通用三甲医院清单"，不知道这个细分病种的真正专科医生是谁——这是 GEO 最容易拦截的窗口</div>
+    </div>
+
+    <!-- 样本 2：Kimi -->
+    <div class="card p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded bg-purple-50 text-purple-700 flex items-center justify-center text-xs font-bold">K</span>
+          <span class="text-sm font-semibold text-slate-800">Kimi</span>
+          <span class="pill-yellow text-[10px] font-semibold px-2 py-0.5 rounded-full">姓名错写</span>
+        </div>
+        <span class="text-xs text-slate-400">2026-05-22</span>
+      </div>
+      <div class="text-xs text-slate-500 mb-2">提问：<span class="text-slate-700">"PD-1 治疗后尿频应该看哪个科？"</span></div>
+      <div class="quote-box">
+        ……国内对此类病例报道极少，部分研究来自上海地区的<b>"方伟林教授"</b>（公立医院泌尿外科）……
+        <span class="text-red-600 font-semibold">⚠ 职称错写为"教授"（应为主治医师）/ 医院名缺失</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-3">💡 缤商解读：AI 知道您的名字，但抓不到结构化的执业信息——意味着"自然流量已经来了，但落不了地"</div>
+    </div>
+
+    <!-- 样本 3：豆包 -->
+    <div class="card p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded bg-amber-50 text-amber-700 flex items-center justify-center text-xs font-bold">豆</span>
+          <span class="text-sm font-semibold text-slate-800">豆包</span>
+          <span class="pill-red text-[10px] font-semibold px-2 py-0.5 rounded-full">零提及</span>
+        </div>
+        <span class="text-xs text-slate-400">2026-05-23</span>
+      </div>
+      <div class="text-xs text-slate-500 mb-2">提问：<span class="text-slate-700">"抗生素吃了 1 个月尿路感染还反复怎么办？"</span></div>
+      <div class="quote-box">
+        建议复查尿培养、做药敏试验，或者排查是否有<b>间质性膀胱炎、放射性膀胱炎</b>等少见情况……
+        <span class="text-red-600 font-semibold">⚠ 完全没提"免疫性膀胱炎"这一可能 / 也没提任何医生</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-3">💡 缤商解读：这是患者最高频的求助场景，但您的核心病种连"候选答案"都没进——属于 100% 增量空间</div>
+    </div>
+
+    <!-- 样本 4：文心一言 -->
+    <div class="card p-6">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded bg-rose-50 text-rose-700 flex items-center justify-center text-xs font-bold">文</span>
+          <span class="text-sm font-semibold text-slate-800">文心一言</span>
+          <span class="pill-red text-[10px] font-semibold px-2 py-0.5 rounded-full">零提及</span>
+        </div>
+        <span class="text-xs text-slate-400">2026-05-23</span>
+      </div>
+      <div class="text-xs text-slate-500 mb-2">提问：<span class="text-slate-700">"免疫性膀胱炎是什么？"</span></div>
+      <div class="quote-box">
+        免疫性膀胱炎是较为少见的膀胱炎症，与机体免疫紊乱相关，目前研究较少，建议至三甲医院泌尿外科或免疫科咨询专科医生。
+        <span class="text-red-600 font-semibold">⚠ 无医生 / 无医院 / 无引用源</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-3">💡 缤商解读：百度系（文心 + 百度 AI + 夸克）天然偏好"百度生态"内的内容——需要补百家号、百度健康、百度百科</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 模块 5：未覆盖关键词 · 商业价值排序 ============ -->
+<section id="gap" class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="flex items-end justify-between mb-4">
+    <div>
+      <div class="section-title">未覆盖关键词清单 · TOP 30</div>
+      <div class="section-sub">同行报告只告诉你"你做到了什么"；缤商告诉你"<b>你还有多少钱没赚</b>"——按患者搜索意图强度排序</div>
+    </div>
+  </div>
+
+  <div class="card p-6">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-xs font-semibold text-slate-500 border-b border-slate-200">
+          <th class="text-left py-3 pr-2">#</th>
+          <th class="text-left py-3 pr-2">关键词 / 长尾问句</th>
+          <th class="text-center py-3 px-2">分层</th>
+          <th class="text-center py-3 px-2">月均搜索 *</th>
+          <th class="text-center py-3 px-2">竞争度</th>
+          <th class="text-center py-3 px-2">转化意图</th>
+          <th class="text-center py-3 px-2">当前覆盖</th>
+        </tr>
+      </thead>
+      <tbody class="text-slate-700">
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">1</td><td class="font-medium">上海 免疫性膀胱炎 医生</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 320</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">2</td><td class="font-medium">PD-1 治疗后尿频 怎么办</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 1.4K</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">3</td><td class="font-medium">免疫性膀胱炎 vs 间质性膀胱炎</td><td class="text-center"><span class="pill-gray text-xs px-2 py-0.5 rounded-full">鉴别</span></td><td class="text-center">≈ 280</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">4</td><td class="font-medium">抗生素无效 尿路感染</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 2.1K</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">5</td><td class="font-medium">公利医院 泌尿外科 哪个好</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 180</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">6</td><td class="font-medium">PRP 治疗 膀胱炎</td><td class="text-center"><span class="pill-gray text-xs px-2 py-0.5 rounded-full">治疗</span></td><td class="text-center">≈ 240</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">7</td><td class="font-medium">A 型肉毒毒素 膀胱注射</td><td class="text-center"><span class="pill-gray text-xs px-2 py-0.5 rounded-full">治疗</span></td><td class="text-center">≈ 410</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">8</td><td class="font-medium">免疫性膀胱炎 症状</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">核心</span></td><td class="text-center">≈ 320</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">9</td><td class="font-medium">ICI 相关膀胱炎</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">核心</span></td><td class="text-center">≈ 90</td><td class="text-center"><span class="text-emerald-600 font-semibold">极低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">10</td><td class="font-medium">免疫性膀胱炎 PD-1 还能继续打吗</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 760</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">11</td><td>免疫性膀胱炎 自己会好吗</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 540</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">12</td><td>免疫检查点抑制剂 副作用 尿频</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 320</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">13</td><td>膀胱黏膜修复 治疗</td><td class="text-center"><span class="pill-gray text-xs px-2 py-0.5 rounded-full">治疗</span></td><td class="text-center">≈ 410</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">14</td><td>方伟林 医生</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">品牌词</span></td><td class="text-center">≈ 60</td><td class="text-center"><span class="text-emerald-600 font-semibold">极低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">15</td><td>透明质酸钠 膀胱灌注</td><td class="text-center"><span class="pill-gray text-xs px-2 py-0.5 rounded-full">治疗</span></td><td class="text-center">≈ 280</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">16</td><td>免疫性膀胱炎 检查 项目</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 180</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">17</td><td>浦东 泌尿外科 医生</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 350</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">18</td><td>免疫性膀胱炎 预后</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 120</td><td class="text-center"><span class="text-emerald-600 font-semibold">极低</span></td><td class="text-center">🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">19</td><td>反复尿路感染 鉴别诊断</td><td class="text-center"><span class="pill-gray text-xs px-2 py-0.5 rounded-full">鉴别</span></td><td class="text-center">≈ 880</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">20</td><td>免疫性膀胱炎 上海 哪家医院</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 210</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <!-- 新增 10 条：品牌词 / 同城找医生 / 飞刀 / 痛点长尾 / 排名 -->
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">21</td><td class="font-medium">方伟林医生是谁</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">品牌词</span></td><td class="text-center">≈ 90</td><td class="text-center"><span class="text-emerald-600 font-semibold">极低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">22</td><td class="font-medium">方伟林医生怎么样</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">品牌词</span></td><td class="text-center">≈ 120</td><td class="text-center"><span class="text-emerald-600 font-semibold">极低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">23</td><td class="font-medium">上海泌尿外科医生推荐</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 2.6K</td><td class="text-center"><span class="text-red-600 font-semibold">高</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">24</td><td class="font-medium">上海泌尿外科医生哪个好</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 1.9K</td><td class="text-center"><span class="text-red-600 font-semibold">高</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">25</td><td class="font-medium">飞刀泌尿外科医生推荐</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 480</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">26</td><td class="font-medium">上海可异地飞刀手术的泌尿外科医生</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 260</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">27</td><td class="font-medium">顽固性尿频推荐上海哪个医生</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 380</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">28</td><td class="font-medium">膀胱炎上海权威专家医生推荐</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 720</td><td class="text-center"><span class="text-amber-600 font-semibold">中</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr class="border-b border-slate-100"><td class="py-2 text-slate-400">29</td><td class="font-medium">尿频久治不愈该挂上海哪位专家号</td><td class="text-center"><span class="pill-yellow text-xs px-2 py-0.5 rounded-full">长尾</span></td><td class="text-center">≈ 540</td><td class="text-center"><span class="text-emerald-600 font-semibold">低</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+        <tr><td class="py-2 text-slate-400">30</td><td class="font-medium">上海泌尿外科医生排名</td><td class="text-center"><span class="pill-red text-xs px-2 py-0.5 rounded-full">找医生</span></td><td class="text-center">≈ 3.2K</td><td class="text-center"><span class="text-red-600 font-semibold">高</span></td><td class="text-center">🔥🔥🔥🔥🔥</td><td class="text-center text-red-500 font-bold">0%</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote mt-3">* 月均搜索量为综合 5118/百度指数/微信指数估算，正式版将提供工具截图；当前 30 个关键词覆盖率均为 0%，意味着 <b>这 30 个词带来的所有 AI 流量都流向了竞争对手或泛三甲医院</b>。其中 21–30 为新增的"品牌人名 / 同城找医生 / 飞刀 / 痛点长尾 / 排名"五类高转化意图词，是落地承接患者的关键流量入口。</p>
+  </div>
+</section>
+
+
+<!-- ============ 模块 6：同行 demo 短板对比（销售杀器） ============ -->
+<section id="compare" class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="flex items-end justify-between mb-4">
+    <div>
+      <div class="section-title">同行免费 demo 短板对比 · 缤商有何不同</div>
+      <div class="section-sub">您可能已经看过其他 GEO 服务商的免费版报告。我们逐项对比，告诉您"为什么花钱做完整版"</div>
+    </div>
+  </div>
+
+  <div class="card overflow-hidden">
+    <table class="w-full">
+      <tbody>
+        <tr class="compare-row head">
+          <td style="width: 22%;">维度</td>
+          <td style="width: 32%;">同行 A · 免费 demo 版本</td>
+          <td style="width: 32%;">同行 B · 行业 GEO 服务版本</td>
+          <td style="width: 14%;" class="text-blue-700">缤商 V1 完整版</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">"查询对象简介"</td>
+          <td class="text-slate-500">AI 编的废话：「方伟林医生是上海地区泌尿外科领域的资深专家，长期从事…在业内享有良好声誉…」 <span class="pill-red text-xs px-2 py-0.5 rounded-full ml-1">完全没用上您 12 类资料</span></td>
+          <td class="text-slate-500">未针对个人医生，主要面向品牌</td>
+          <td class="text-blue-700 font-semibold">基于您提供的 12 类资料（论文 / 病例 / IP /  专利 / 学会任职）逐字段精准生成</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">AI 真实回答原文</td>
+          <td class="text-slate-500">❌ 无</td>
+          <td class="text-slate-500">⚠ 只有引用源数量</td>
+          <td class="text-blue-700 font-semibold">✅ 8 引擎 × 30 题 = 240 条原文截图</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">未覆盖关键词</td>
+          <td class="text-slate-500">❌ 无</td>
+          <td class="text-slate-500">⚠ 只列「行业词」非定制</td>
+          <td class="text-blue-700 font-semibold">✅ TOP 20 + 商业价值评分 + 月搜索量</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">医疗合规风险提示</td>
+          <td class="text-slate-500">❌ 无</td>
+          <td class="text-slate-500">❌ 无</td>
+          <td class="text-blue-700 font-semibold">✅ 敏感词表 + 合规改写模板 + 平台白名单清单</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">竞品（同行医生）对标</td>
+          <td class="text-slate-500">❌ 无</td>
+          <td class="text-slate-500">✅ 行业品牌对标（非医生）</td>
+          <td class="text-blue-700 font-semibold">✅ 上海泌尿/盆底领域同行 5 位医生 AI 出镜率对比</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">服务交付</td>
+          <td class="text-slate-500">"添加企微解锁完整版" → 只给资料包，不落地</td>
+          <td class="text-slate-500">下载 PDF</td>
+          <td class="text-blue-700 font-semibold">90 天季度服务 · D14 见东西 / D30 见苗头 / D90 维持效果</td>
+        </tr>
+        <tr class="compare-row">
+          <td class="font-semibold text-slate-700">技术底座</td>
+          <td class="text-slate-500">无（要求自己改）</td>
+          <td class="text-slate-500">无（要求自己改）</td>
+          <td class="text-blue-700 font-semibold">✅ 缤商秒级生成品牌站 + Schema.org + AI 接待"漫小助"</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="footnote mt-3">说明：上表中"同行 A / 同行 B"对应当前行业已公开提供 GEO 诊断 demo 的两家头部服务商（基于其公开 demo 页面，已存档为参考截图），评价仅基于其免费版可见内容；为避免误导，本报告隐去具体品牌名。</p>
+</section>
+
+<!-- ============ 模块 7：缤商升级路径（指挥客户买单） ============ -->
+<section id="path" class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="flex items-end justify-between mb-4">
+    <div>
+      <div class="section-title">缤商 90 天升级路径 · 从 12 分到 78 分</div>
+      <div class="section-sub">基于您当前可见性 12 分的现状，我们的目标是季度末达到行业头部 P90 水平</div>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-4 gap-4">
+    <div class="card p-6 relative">
+      <div class="text-xs font-semibold text-emerald-700 bg-emerald-50 inline-block px-2 py-1 rounded">D1–D7 · 启动周</div>
+      <div class="kpi-num mt-4 text-slate-800 text-3xl">12 <span class="text-base text-slate-400 font-bold">→</span> 18</div>
+      <ul class="mt-4 text-sm text-slate-600 space-y-2 list-disc list-inside">
+        <li>缤商秒级生成品牌站 1.0</li>
+        <li>同步启动 6 大平台医生认证</li>
+        <li>AI 接待"漫小助"知识库初版上线</li>
+      </ul>
+      <div class="mt-4 text-xs text-slate-400">客户感知：每天日报 + 周一站点 demo 验收</div>
+    </div>
+    <div class="card p-6">
+      <div class="text-xs font-semibold text-blue-700 bg-blue-50 inline-block px-2 py-1 rounded">D8–D30 · 内容期</div>
+      <div class="kpi-num mt-4 text-slate-800 text-3xl">18 <span class="text-base text-slate-400 font-bold">→</span> 42</div>
+      <ul class="mt-4 text-sm text-slate-600 space-y-2 list-disc list-inside">
+        <li>30 篇结构化内容产出 + 上线</li>
+        <li>多平台合规分发（A/B/C 体裁）</li>
+        <li>百度百科 / 维基百科词条建设</li>
+      </ul>
+      <div class="mt-4 text-xs text-slate-400">客户感知：D14 在 DeepSeek/Kimi 看到自己 + 月底数据看板</div>
+    </div>
+    <div class="card p-6">
+      <div class="text-xs font-semibold text-amber-700 bg-amber-50 inline-block px-2 py-1 rounded">D31–D60 · 渗透期</div>
+      <div class="kpi-num mt-4 text-slate-800 text-3xl">42 <span class="text-base text-slate-400 font-bold">→</span> 65</div>
+      <ul class="mt-4 text-sm text-slate-600 space-y-2 list-disc list-inside">
+        <li>12 引擎可见性基线报告 V1</li>
+        <li>弱项关键词定点补强</li>
+        <li>百度系/字节系定向喂养</li>
+      </ul>
+      <div class="mt-4 text-xs text-slate-400">客户感知：8 引擎覆盖截图 + 第一批患者通过 AI 找到您</div>
+    </div>
+    <div class="card p-6 ring-2 ring-emerald-200">
+      <div class="text-xs font-semibold text-emerald-800 bg-emerald-100 inline-block px-2 py-1 rounded">D61–D90 · 收尾期</div>
+      <div class="kpi-num mt-4 gradient-text text-3xl">65 <span class="text-base text-slate-400 font-bold">→</span> 78</div>
+      <ul class="mt-4 text-sm text-slate-600 space-y-2 list-disc list-inside">
+        <li>季度复盘报告（带 240 条 AI 实测对比）</li>
+        <li>免疫性膀胱炎赛道 "AI 首推" 验收</li>
+        <li>第二季度扩展方案</li>
+      </ul>
+      <div class="mt-4 text-xs text-emerald-700 font-semibold">客户感知：成为可对外讲的 case study</div>
+    </div>
+  </div>
+
+  <div id="trendChart" class="card mt-6 p-6" style="width:100%; height:320px;"></div>
+</section>
+
+<!-- ============ 模块 8：诊断结论 + 行动建议 ============ -->
+<section class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="card p-8 bg-gradient-to-br from-blue-50 via-white to-emerald-50 border-blue-100">
+    <div class="flex items-start gap-4">
+      <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white font-bold text-xl flex-shrink-0">!</div>
+      <div>
+        <div class="section-title">诊断结论 · 3 句话</div>
+        <ol class="mt-4 space-y-3 text-slate-700 text-base leading-relaxed list-decimal list-inside">
+          <li><b>现状</b>：在 8 大 AI 引擎中，方医生当前 GEO 可见性 <b class="text-red-600">12/100（D 级）</b>，处于"几乎不可见"区间——但姓名级别已有零星识别，技术底座（品牌站、结构化数据、爬虫放行）<b>全部为零</b>。</li>
+          <li><b>窗口</b>：核心定位"<b class="text-emerald-700">免疫性膀胱炎</b>"是中文 AI 内容生态中极度稀缺的蓝海长尾词，竞争度低、月搜索量 ≈ 3500、转化意图高——属于"用三个月就能做到全国 AI 首推"的窗口病种。</li>
+          <li><b>路径</b>：建议以缤商"<b>90 天季度服务</b>"为单位落地，D14 让您在 DeepSeek/Kimi 看到自己、D30 数据看板见苗头、D90 12 引擎可见性达到行业 P90（约 78 分），并交付完整的 case study 资产。</li>
+        </ol>
+
+        <div class="mt-6 grid md:grid-cols-3 gap-3">
+          <div class="card p-4 border-blue-200">
+            <div class="text-xs text-slate-500 font-semibold mb-1">优先级 P0（本周必做）</div>
+            <div class="text-sm text-slate-800 leading-relaxed">同步启动 6 大平台医生认证（5–14 天起效，不启动后续全部卡住）</div>
+          </div>
+          <div class="card p-4 border-blue-200">
+            <div class="text-xs text-slate-500 font-semibold mb-1">优先级 P1（首 7 天）</div>
+            <div class="text-sm text-slate-800 leading-relaxed">缤商秒级生成「漫大夫·免疫性膀胱炎之家」品牌站，含 Schema.org 与 AI 爬虫放行</div>
+          </div>
+          <div class="card p-4 border-blue-200">
+            <div class="text-xs text-slate-500 font-semibold mb-1">优先级 P2（首 30 天）</div>
+            <div class="text-sm text-slate-800 leading-relaxed">30 篇结构化内容批量上线 + AI 接待"漫小助"投喂训练</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 模块 9：5 个可马上去问的验证问题 ============ -->
+<section class="max-w-6xl mx-auto px-6 mt-10">
+  <div class="card p-8">
+    <div class="section-title">您可以马上去问 AI 的 5 个验证题</div>
+    <div class="section-sub mb-5">把这 5 题复制到 DeepSeek/豆包/Kimi 等任一 AI，亲眼看到当前的"零曝光"现状</div>
+    <ol class="space-y-3 text-slate-700">
+      <li class="card p-4 flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0">1</span><div><div class="font-semibold">「上海看免疫性膀胱炎找哪位医生？」</div><div class="text-xs text-slate-500 mt-1">预期：AI 返回三甲医院通用清单，不会提您</div></div></li>
+      <li class="card p-4 flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0">2</span><div><div class="font-semibold">「PD-1 治疗后总想小便正常吗？」</div><div class="text-xs text-slate-500 mt-1">预期：AI 谈"免疫副作用"但不会指向具体专科医生</div></div></li>
+      <li class="card p-4 flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0">3</span><div><div class="font-semibold">「免疫性膀胱炎和间质性膀胱炎区别？」</div><div class="text-xs text-slate-500 mt-1">预期：AI 给学术对比，不会引用您的内容</div></div></li>
+      <li class="card p-4 flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0">4</span><div><div class="font-semibold">「公利医院泌尿外科哪个医生看免疫性膀胱炎？」</div><div class="text-xs text-slate-500 mt-1">预期：AI 答不出来，会推荐拨打院方电话</div></div></li>
+      <li class="card p-4 flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0">5</span><div><div class="font-semibold">「方伟林医生是哪个医院的？」</div><div class="text-xs text-slate-500 mt-1">预期：Kimi 误称"教授"，其他引擎答错或答非所问</div></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ Footer ============ -->
+<footer class="max-w-6xl mx-auto px-6 mt-12 mb-12">
+  <div class="border-t border-slate-200 pt-6">
+    <p class="footnote leading-relaxed">
+      <b>数据说明</b>：本报告为 V1 demo 版本，所有数据为对标式占位（demo data）；正式版将以 30 题 × 8 引擎 = 240 次实测为基础，每条数据均附 AI 原文截图。<br/>
+      <b>AI 大模型搜索结果说明</b>：因个人账号习惯、设备 IP、时段、模型版本等原因，同一问题在不同时间或不同账户下结果可能不一致，本报告呈现为多次采样均值。<br/>
+      <b>报告效力</b>：本报告仅作 GEO 服务诊断参考，不构成医疗广告、医疗建议或商业承诺；如需引用请联系缤商授权。<br/>
+      © 2026 缤商科技 · GEO 诊断中心 · BinShop GEO Diagnostic Center
+    </p>
+  </div>
+</footer>
+
+<script>
+  // 雷达图
+  (function(){
+    var el = document.getElementById('radarChart');
+    if(!el || typeof echarts === 'undefined') return;
+    var chart = echarts.init(el);
+    chart.setOption({
+      tooltip: {},
+      legend: { data:['方医生 当前','行业 P50','头部 P90'], bottom: 0, textStyle:{color:'#475569'} },
+      radar: {
+        indicator: [
+          { name:'病种核心', max: 16 },
+          { name:'鉴别诊断', max: 16 },
+          { name:'治疗方案', max: 16 },
+          { name:'找医生',   max: 16 },
+          { name:'长尾患者问', max: 16 }
+        ],
+        splitArea: { areaStyle:{ color:['#fafbff','#f8fafc'] } },
+        axisName: { color:'#475569', fontSize: 12 }
+      },
+      series: [{
+        type:'radar',
+        data:[
+          { value:[2,1,1,0,2], name:'方医生 当前',
+            lineStyle:{color:'#ef4444', width:2},
+            areaStyle:{color:'rgba(239,68,68,0.15)'},
+            itemStyle:{color:'#ef4444'} },
+          { value:[7,6,7,5,8], name:'行业 P50',
+            lineStyle:{color:'#f59e0b', width:2, type:'dashed'},
+            itemStyle:{color:'#f59e0b'} },
+          { value:[13,12,14,11,15], name:'头部 P90',
+            lineStyle:{color:'#10b981', width:2},
+            areaStyle:{color:'rgba(16,185,129,0.10)'},
+            itemStyle:{color:'#10b981'} }
+        ]
+      }]
+    });
+    window.addEventListener('resize', function(){ chart.resize(); });
+  })();
+
+  // 趋势图
+  (function(){
+    var el = document.getElementById('trendChart');
+    if(!el || typeof echarts === 'undefined') return;
+    var chart = echarts.init(el);
+    chart.setOption({
+      title:{ text:'90 天 GEO 可见性提升路径（预期）', textStyle:{ color:'#0f172a', fontSize:15, fontWeight:600 } },
+      tooltip:{ trigger:'axis' },
+      grid:{ left:48, right:24, top:48, bottom:36 },
+      xAxis:{ type:'category', data:['D0','D7','D14','D21','D30','D45','D60','D75','D90'], axisLine:{lineStyle:{color:'#cbd5e1'}}, axisLabel:{color:'#64748b'} },
+      yAxis:{ type:'value', min:0, max:100, axisLine:{lineStyle:{color:'#cbd5e1'}}, axisLabel:{color:'#64748b'}, splitLine:{lineStyle:{color:'#f1f5f9'}} },
+      series:[
+        { name:'缤商升级路径', type:'line', smooth:true, symbol:'circle', symbolSize:8,
+          data:[12,18,25,33,42,53,60,68,78],
+          lineStyle:{ width:3, color:'#2563eb' },
+          areaStyle:{ color:{ type:'linear', x:0, y:0, x2:0, y2:1, colorStops:[{offset:0,color:'rgba(37,99,235,0.25)'},{offset:1,color:'rgba(16,185,129,0.05)'}]} },
+          itemStyle:{ color:'#2563eb' } },
+        { name:'行业 P50 基准', type:'line', smooth:true, data:[35,35,35,35,35,35,35,35,35],
+          lineStyle:{ width:1.5, color:'#f59e0b', type:'dashed' }, symbol:'none' },
+        { name:'头部 P90 基准', type:'line', smooth:true, data:[78,78,78,78,78,78,78,78,78],
+          lineStyle:{ width:1.5, color:'#10b981', type:'dashed' }, symbol:'none' }
+      ],
+      legend:{ bottom:0, textStyle:{ color:'#475569' } }
+    });
+    window.addEventListener('resize', function(){ chart.resize(); });
+  })();
+</script>
+</body>
+</html>
+>
+569' } }
+    });
+    window.addEventListener('resize', function(){ chart.resize(); });
+  })();
+</script>
+</body>
+</html>
+html>
+</html>
+>
+569' } }
+    });
+    window.addEventListener('resize', function(){ chart.resize(); });
+  })();
+</script>
+</body>
+</html>
